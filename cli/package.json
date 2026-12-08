@@ -31,7 +31,7 @@
     "@agentscout/client": "^0.5.3",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "viem": "^2.55.19",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

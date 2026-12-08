@@ -112,7 +112,7 @@ export function buildMcpServer(
     {
       url: z.string().url().describe("The URL to extract from"),
       schema: z
-        .record(z.unknown())
+        .record(z.string(), z.unknown())
         .describe("A JSON Schema object the result must validate against"),
       instructions: z.string().optional().describe("Natural-language extraction guidance"),
       max_toll_usd: z.number().optional().describe("Wallet-mode-only publisher toll cap, USD"),
