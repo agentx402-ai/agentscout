@@ -1,6 +1,6 @@
 {
   "name": "@agentscout/cli",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "AgentScout CLI + `agentscout mcp` MCP server.",
   "license": "MIT",
   "repository": {
@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@agentscout/client": "^0.5.3",
+    "@agentscout/client": "^0.5.4",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "viem": "^2.55.19",
     "zod": "^4.6.7"
