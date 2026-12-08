@@ -5,8 +5,8 @@ x402-paid access to the live web — exposed as five MCP tools: `scout_read` (a 
 markdown), `scout_extract` (a URL to structured JSON against a schema), `scout_crawl` (walk a
 site to a results manifest), the free `scout_quote` (price a fetch before spending), and the
 free `scout_crawl_status` (resume a long crawl by `jobId`). Fetches are paid per call in USDC
-via x402 — wallet-native by default, with an opt-in account-key (`ak_` bearer) mode for managed
-wallets. Scout content is **not** encrypted (it is public web data).
+via x402 — wallet-native by default, with an opt-in account-key (`ak_` bearer) mode where a separate
+wallet pays. Scout content is **not** encrypted (it is public web data).
 
 > **Prerequisite:** the plugin runs `npx -y @agentscout/cli mcp`, so [`@agentscout/cli`](../cli)
 > must be resolvable via `npx`. It is published to npm, so `npx` fetches it on first use — no local
@@ -44,7 +44,7 @@ threads it into the MCP server for you — **no shell environment variables to s
 | Prompt | Required | Notes |
 |--------|----------|-------|
 | Wallet private key | No | Optional — leave blank and AgentScout mints + manages a local wallet on first use. To bring your own: an EVM hex key, masked + stored in your OS keychain |
-| Account key | No | An `ak_…` bearer token for managed-wallet (credit) mode; funded out-of-band via AgentKV. Mutually exclusive with a wallet key |
+| Account key | No | An `ak_…` bearer token for account-key (credit) mode; funded out-of-band via AgentKV. Mutually exclusive with a wallet key |
 | AgentScout endpoint | No | Defaults to `https://api.agentx402.ai` (the hosted service) |
 | Network | No | `eip155:8453` (Base mainnet, default) or `eip155:84532` (Base Sepolia testnet) |
 | Max per-operation spend (USD) | No | refuses any single fetch costing more than this; leave empty for no per-op cap |
@@ -63,20 +63,20 @@ To change any of these later, run `/plugin` and reconfigure the `agentscout` plu
 
 You should see the `agentscout` server **connected** with its five tools.
 
-**4. Fund the payer.** In **wallet mode**, send USDC to your wallet address on Base — reads,
-extracts, and crawls are then paid inline per fetch via x402. In **account-key mode**, scout has
-no deposit route of its own: fund the `ak_` account out-of-band via AgentKV by depositing to
-`https://api.agentx402.ai/v1/account/deposit` under your bearer, and scout debits those shared
-credits.
+**4. Fund the payer.** In **wallet mode**, send USDC on Base to the address `scout_wallet_address` reports
+(an agent with Coinbase Wallet MCP can do this); reads, extracts, and crawls are then paid
+inline per fetch via x402. In **account-key mode**, AgentScout has no deposit route of its own: add
+credits with `agentkv account fund`, as shown in [Account-key mode and
+funding](https://github.com/agentx402-ai/agentscout#account-key-mode-the-paying-wallet-is-separate).
 
-> **Managed wallets / account-key mode.** For a managed wallet that can't sign, AgentScout
+> **Account-key mode.** When the wallet that pays should be separate from the account, AgentScout
 > supports an opt-in **account-key** mode (an `ak_…` bearer token identifies the account, funded
 > by any signing wallet through AgentKV). In that mode publisher tolls cannot be fronted, so
 > `max_toll_usd` is refused client-side (`tolls_require_x402`) before any request is issued. See
 > the skill's **Account-key mode & funding** section for setup.
 
 See the [skill](./agentscout/skills/agentscout/SKILL.md) for the full tool reference, pricing,
-spend-cap guidance, account-key/managed-wallet setup, and the resumable-crawl pattern.
+spend-cap guidance, account-key setup, and the resumable-crawl pattern.
 
 ## Layout
 

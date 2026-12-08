@@ -8,7 +8,7 @@ signup and no API keys.
 
 **Wallet-native by default** — a signable EVM wallet pays each fetch inline via x402 — with an
 opt-in **account-key mode** (an `ak_…` bearer token that debits prepaid credits, funded out-of-band
-via AgentKV) for managed wallets that can't sign. Scout content is **not** encrypted — it is public
+via AgentKV) for when the paying wallet is separate from the account. Scout content is **not** encrypted — it is public
 web data by definition; a response is plaintext.
 
 ```bash
@@ -41,7 +41,7 @@ const { data } = await scout.extract("https://example.com", {
 const result = await scout.crawl("https://example.com", { maxPages: 10 });
 ```
 
-### Account-key mode (managed wallets that can't sign)
+### Account-key mode (the paying wallet is separate)
 
 Pass an `ak_…` bearer token instead of a wallet. The bearer is the identity and each fetch debits
 the account's prepaid credits; any signing wallet funds it out-of-band via AgentKV.

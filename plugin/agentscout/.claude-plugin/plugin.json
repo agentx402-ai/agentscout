@@ -1,6 +1,6 @@
 {
   "name": "agentscout",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "AgentScout: x402-paid web read/extract/crawl for agents. Fetch a URL to clean markdown, extract structured JSON against a schema, or crawl a site — paid per fetch in USDC, no accounts or API keys.",
   "license": "MIT",
   "author": {
@@ -19,7 +19,7 @@
     "account_key": {
       "type": "string",
       "title": "Account key (optional)",
-      "description": "An ak_ bearer token for managed-wallet (credit) mode. Funded out-of-band via AgentKV. Mutually exclusive with a wallet key.",
+      "description": "An ak_ bearer token for account-key (credit) mode. Funded out-of-band via AgentKV. Mutually exclusive with a wallet key.",
       "sensitive": true,
       "required": false
     },

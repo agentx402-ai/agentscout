@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to [SemVer](https://semver.org/).
 
+## [0.5.4] — 2026-12-08
+
+### Changed
+
+- The AWAL instructions are gone (Coinbase ends AWAL support on 2027-01-15). Fund an account key
+  with `agentkv account fund`; the guides also show how an agent with Coinbase Wallet MCP funds
+  AgentScout's local wallet or pays the API directly.
+- The CLI now uses zod 4. The MCP tool schemas no longer declare `additionalProperties: false`; `max_pages` now declares a maximum, and the schema object gains `propertyNames`.
+
+### Dependencies
+
+- Updated dependencies to clear the `npm audit` advisories.
+
 ## [0.5.3] — 2026-08-22
 
 ### Changed
