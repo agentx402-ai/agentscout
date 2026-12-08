@@ -11,7 +11,7 @@ There are **two ways to pay**, auto-detected by the client:
 - **Wallet-as-payer** (the default): a signable EVM wallet pays each fetch inline via x402.
   AgentScout mints and manages a local wallet on first use, so an agent "just works" once that
   wallet is funded.
-- **Account-key** (for *managed* wallets that can't sign — e.g. [awal](https://www.npmjs.com/package/awal)):
+- **Account-key** (the paying wallet is separate from the account):
   an opaque `ak_…` **bearer token** identifies the account and debits **prepaid credits**.
   Credits are funded out-of-band via AgentKV, so any signing wallet can fund the account and
   fetches carry only the bearer.
@@ -93,13 +93,30 @@ on first use (a `0600` keystore under `~/.agentscout`), printing its address —
 with USDC on Base, then retry. Cap spend any time with `AGENTSCOUT_MAX_SPEND_USD` (per fetch) and
 `AGENTSCOUT_MAX_SESSION_SPEND_USD` (cumulative); a malformed value fails closed.
 
-### Account-key mode (works with awal / any managed wallet)
+### Account-key mode (the paying wallet is separate)
 
-For a *managed* wallet that can't sign (e.g. awal), use an account key funded out-of-band via
-AgentKV; every fetch then carries only the bearer and debits the account's prepaid credits:
+Use an account key funded out-of-band via AgentKV; every fetch then carries only the bearer
+and debits the account's prepaid credits. Funding it:
 
 ```bash
-export AGENTSCOUT_ACCOUNT_KEY=ak_...          # a bearer minted + funded via AgentKV
+# A person runs this. The account key and any payer key come from your environment or a
+# secret manager; never type them into a command.
+AGENTKV_ACCOUNT_KEY="$AGENTSCOUT_ACCOUNT_KEY" \
+AGENTKV_ENCRYPTION_KEY="0x$(openssl rand -hex 32)" \
+  npx -y @agentkv/cli account fund 5    # whole dollars, minimum 1
+```
+
+The paying wallet is `AGENTKV_PAYER_KEY` if set, else `AGENTKV_PRIVATE_KEY`, else your local AgentKV
+wallet. To see its address, run the same command with `account show` in place of `account fund 5`
+(`payerAddress`), and send it USDC on Base first. With no wallet yet, a person can create one with
+`npx -y @agentkv/cli wallet new`, which prints its private key, so don't run it through an agent.
+The command requires an encryption key even though funding encrypts nothing: never store data with
+the throwaway one above.
+
+Then:
+
+```bash
+# AGENTSCOUT_ACCOUNT_KEY comes from your secret manager or shell profile
 agentscout read https://example.com           # debits the account's prepaid credits
 ```
 
@@ -108,6 +125,52 @@ account key exists and no `AGENTSCOUT_PRIVATE_KEY` is set); otherwise it uses th
 Publisher tolls (`--max-toll-usd`) are **wallet-mode only** — an `ak_` caller cannot front a
 real-USDC toll, so setting one in account-key mode fails fast (`tolls_require_x402`) before any
 request is issued.
+
+## Using Coinbase Wallet MCP
+
+### Fund the local wallet (recommended)
+
+If your agent has Coinbase Wallet MCP (`https://wallet-mcp.coinbase.com`) connected, it can send
+USDC to the wallet AgentScout pays from. This is wallet mode; each of AgentKV, AgentRAG and
+AgentScout has its own wallet.
+
+1. **Get the address:** the `scout_wallet_address` tool, or `agentscout wallet show` (it shows `null` until a
+   wallet exists; the MCP server and the first paid command create one).
+2. **Agree an amount with the user.**
+3. **Send it** with Wallet MCP `send`: `asset: "USDC"`, `chain: "base"`, `recipient: <address>`,
+   `amount`. A budgeted (headless) session also needs an `idempotencyKey` (a new UUID per send;
+   reuse it only to retry that same send). In approval mode the user gets a link to approve.
+4. **Confirm** with `get_request_status` before relying on the money.
+5. **Set spend caps:** `AGENTSCOUT_MAX_SPEND_USD` (per call) and `AGENTSCOUT_MAX_SESSION_SPEND_USD`
+   (cumulative); in the Claude plugin, the two spend settings. Keep the balance small and back up the key file.
+
+### Pay the API directly
+
+For an agent that cannot run our MCP server or CLI. Call `initiate_x402_request` with a tight
+`maxPayment` (`probe_x402_response` shows the price first). In approval mode, follow the tool's
+approve-then-complete steps for every call.
+
+| Call | Request |
+|---|---|
+| Read | `GET https://api.agentx402.ai/v1/scout/read?url=<encoded URL>` |
+| Extract | `POST https://api.agentx402.ai/v1/scout/extract` with `{"url": "...", "schema": { ... }}` |
+| Crawl | `POST https://api.agentx402.ai/v1/scout/crawl?max_pages=<N>` with `{"url": "..."}` |
+
+- Crawl takes `max_pages` in the query string, not the body; the price depends on it.
+- Crawl returns a `status_url`. Fetching it needs no signature, and **anyone who has it can read the
+  results**, so treat it as a secret.
+- A large document can make extract return `202` with a `status_url` to poll; you are charged only
+  if it succeeds.
+- Your credit balance is not available: it needs a request signature that a budgeted session
+  refuses to produce.
+- Credits the wallet already holds with us are spent before a new payment.
+- Budgeted sessions are limited to about 10 operations a minute and 100 an hour (Coinbase's figures).
+- If the result is `unknown` or `reconciliation_required`, **never pay again**. Check our response
+  (its `usage` block and transaction hash) and poll `get_request_status`.
+
+**What has been tested:** one USDC send and one paid read, both from a budgeted session (the send
+needed no ETH). Extract and crawl have only been price-checked, not paid. Approval mode is
+untested.
 
 ## MCP server / Claude plugin
 
